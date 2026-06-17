@@ -1,129 +1,166 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
-    <title>GTA Bouaké Edition</title>
-    <style>
-        body { margin:0; overflow:hidden; background:#2d5016; font-family:Arial }
-        canvas { display:block }
-        #hud {
-            position:absolute; top:10px; left:10px; color:white; 
-            background:rgba(0,0,0,0.7); padding:10px; border-radius:5px
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculatrice Scientifique</title>
+<style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body {
+        background: #1a1a1a;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+    }
+    .calc {
+        background: #2d2d2d;
+        border-radius: 20px;
+        padding: 20px;
+        width: 340px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .display {
+        background: #1a1a1a;
+        color: #0f0;
+        font-size: 2em;
+        padding: 15px;
+        text-align: right;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        min-height: 60px;
+        word-wrap: break-word;
+        font-family: monospace;
+    }
+    .buttons {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+    }
+    button {
+        padding: 15px 5px;
+        font-size: 1.1em;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        background: #404040;
+        color: white;
+        transition: 0.1s;
+    }
+    button:hover { background: #505050; }
+    button:active { transform: scale(0.95); }
+    .operator { background: #ff9500; }
+    .operator:hover { background: #ffb143; }
+    .function { background: #505050; font-size: 0.9em; }
+    .equals { background: #2196F3; grid-column: span 2; }
+    .equals:hover { background: #42a5f5; }
+    .clear { background: #f44336; }
+    .clear:hover { background: #ef5350; }
+</style>
 </head>
 <body>
-    <div id="hud">
-        <b>GTA 2D</b><br>
-        ZQSD : Rouler | Espace : Frein<br>
-        Vitesse: <span id="speed">0</span> km/h
+<div class="calc">
+    <div class="display" id="display">0</div>
+    <div class="buttons">
+        <button class="function" onclick="insert('sin(')">sin</button>
+        <button class="function" onclick="insert('cos(')">cos</button>
+        <button class="function" onclick="insert('tan(')">tan</button>
+        <button class="function" onclick="insert('log(')">log</button>
+        <button class="function" onclick="insert('ln(')">ln</button>
+        
+        <button class="function" onclick="insert('sqrt(')">√</button>
+        <button class="function" onclick="insert('^')">x^y</button>
+        <button class="function" onclick="insert('pi')">π</button>
+        <button class="function" onclick="insert('e')">e</button>
+        <button class="function" onclick="insert('(')">(</button>
+        
+        <button onclick="insert('7')">7</button>
+        <button onclick="insert('8')">8</button>
+        <button onclick="insert('9')">9</button>
+        <button class="operator" onclick="insert('/')">÷</button>
+        <button class="function" onclick="insert(')')">)</button>
+        
+        <button onclick="insert('4')">4</button>
+        <button onclick="insert('5')">5</button>
+        <button onclick="insert('6')">6</button>
+        <button class="operator" onclick="insert('*')">×</button>
+        <button class="clear" onclick="clearDisplay()">C</button>
+        
+        <button onclick="insert('1')">1</button>
+        <button onclick="insert('2')">2</button>
+        <button onclick="insert('3')">3</button>
+        <button class="operator" onclick="insert('-')">−</button>
+        <button class="clear" onclick="backspace()">⌫</button>
+        
+        <button onclick="insert('0')">0</button>
+        <button onclick="insert('.')">.</button>
+        <button class="equals" onclick="calculate()">=</button>
+        <button class="operator" onclick="insert('+')">+</button>
     </div>
-    <canvas id="game"></canvas>
+</div>
 
 <script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+    let display = document.getElementById('display');
+    let expression = '';
 
-const car = {
-    x: canvas.width/2, y: canvas.height/2,
-    angle: 0, speed: 0, maxSpeed: 8,
-    acc: 0.2, friction: 0.05, 
-    width: 30, height: 50
-};
-
-const keys = {};
-document.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
-document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-
-// Map simple avec bâtiments
-const buildings = [];
-for(let i = 0; i < 15; i++){
-    buildings.push({
-        x: Math.random() * 3000 - 1500,
-        y: Math.random() * 3000 - 1500,
-        w: 100 + Math.random()*100,
-        h: 100 + Math.random()*100
-    });
-}
-
-// Routes
-function drawRoad(x, y){
-    ctx.fillStyle = '#444';
-    ctx.fillRect(x, y, 3000, 3000);
-    ctx.strokeStyle = '#ffff00';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([40, 40]);
-    ctx.beginPath();
-    for(let i = -1500; i < 1500; i += 200){
-        ctx.moveTo(x + i, y + 1500);
-        ctx.lineTo(x + i + 100, y + 1500);
+    function insert(value) {
+        if (display.innerText === '0' || display.innerText === 'Error') {
+            expression = '';
+            display.innerText = '';
+        }
+        expression += value;
+        display.innerText = expression;
     }
-    ctx.stroke();
-    ctx.setLineDash([]);
-}
 
-function update() {
-    // Contrôles
-    if(keys['z']) car.speed += car.acc;
-    if(keys['s']) car.speed -= car.acc;
-    if(keys[' ']) car.speed *= 0.9;
-    
-    if(keys['q'] && Math.abs(car.speed) > 0.5) car.angle -= 0.03 * car.speed/2;
-    if(keys['d'] && Math.abs(car.speed) > 0.5) car.angle += 0.03 * car.speed/2;
-    
-    // Physique
-    car.speed *= 1 - car.friction;
-    car.speed = Math.max(-car.maxSpeed/2, Math.min(car.maxSpeed, car.speed));
-    
-    car.x += Math.sin(car.angle) * car.speed;
-    car.y -= Math.cos(car.angle) * car.speed;
-    
-    document.getElementById('speed').textContent = Math.abs(Math.floor(car.speed * 10));
-}
+    function clearDisplay() {
+        expression = '';
+        display.innerText = '0';
+    }
 
-function draw() {
-    // Caméra suit la voiture
-    ctx.save();
-    ctx.translate(canvas.width/2 - car.x, canvas.height/2 - car.y);
-    
-    // Herbe + routes
-    ctx.fillStyle = '#2d5016';
-    ctx.fillRect(car.x - 2000, car.y - 2000, 4000, 4000);
-    drawRoad(car.x - 1500, car.y - 1500);
-    
-    // Bâtiments
-    ctx.fillStyle = '#555';
-    buildings.forEach(b => {
-        ctx.fillRect(b.x, b.y, b.w, b.h);
-        ctx.strokeStyle = '#333';
-        ctx.strokeRect(b.x, b.y, b.w, b.h);
+    function backspace() {
+        expression = expression.slice(0, -1);
+        display.innerText = expression || '0';
+    }
+
+    function calculate() {
+        try {
+            let calc = expression
+                .replace(/sin\(/g, 'Math.sin(')
+                .replace(/cos\(/g, 'Math.cos(')
+                .replace(/tan\(/g, 'Math.tan(')
+                .replace(/log\(/g, 'Math.log10(')
+                .replace(/ln\(/g, 'Math.log(')
+                .replace(/sqrt\(/g, 'Math.sqrt(')
+                .replace(/pi/g, 'Math.PI')
+                .replace(/e/g, 'Math.E')
+                .replace(/\^/g, '**');
+            
+            let result = eval(calc);
+            
+            if (isNaN(result) || !isFinite(result)) {
+                display.innerText = 'Error';
+                expression = '';
+            } else {
+                result = parseFloat(result.toFixed(10));
+                display.innerText = result;
+                expression = result.toString();
+            }
+        } catch (e) {
+            display.innerText = 'Error';
+            expression = '';
+        }
+    }
+
+    // Support clavier
+    document.addEventListener('keydown', (e) => {
+        if (e.key >= '0' && e.key <= '9' || e.key === '.') insert(e.key);
+        if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') insert(e.key);
+        if (e.key === 'Enter') calculate();
+        if (e.key === 'Backspace') backspace();
+        if (e.key === 'Escape') clearDisplay();
+        if (e.key === '(' || e.key === ')') insert(e.key);
     });
-    
-    // Voiture
-    ctx.save();
-    ctx.translate(car.x, car.y);
-    ctx.rotate(car.angle);
-    ctx.fillStyle = '#ff0000';
-    ctx.fillRect(-car.width/2, -car.height/2, car.width, car.height);
-    ctx.fillStyle = '#87ceeb';
-    ctx.fillRect(-car.width/2+3, -car.height/2+5, car.width-6, 15);
-    ctx.restore();
-    
-    ctx.restore();
-}
-
-function loop() {
-    update();
-    draw();
-    requestAnimationFrame(loop);
-}
-loop();
-
-window.onresize = () => {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-}
 </script>
 </body>
 </html>
